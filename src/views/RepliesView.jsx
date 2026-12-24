@@ -48,7 +48,7 @@ export default function RepliesView() {
   const filtered = useMemo(() => {
     return state.replies
       .filter((r) => {
-        if (tab === 'review') return r.needsReview && r.status === 'pending' && r.category === 'dispute';
+        if (tab === 'review') return r.needsReview && r.status === 'pending';
         if (tab !== 'all') return r.category === tab;
         return true;
       })
@@ -66,7 +66,7 @@ export default function RepliesView() {
   }, [state.replies, tab, query, customerMap]);
 
   const counts = useMemo(() => ({
-    review: state.replies.filter((r) => r.needsReview && r.status === 'pending' && r.category === 'dispute').length,
+    review: state.replies.filter((r) => r.needsReview && r.status === 'pending').length,
     promise: state.replies.filter((r) => r.category === 'promise').length,
     dispute: state.replies.filter((r) => r.category === 'dispute').length,
     paid: state.replies.filter((r) => r.category === 'paid').length,
@@ -78,7 +78,7 @@ export default function RepliesView() {
     if (!selectedReplyId) return;
     const target = state.replies.find((r) => r.id === selectedReplyId);
     if (!target) return;
-    if (tab === 'review' && !(target.needsReview && target.status === 'pending' && target.category === 'dispute')) {
+    if (tab === 'review' && !(target.needsReview && target.status === 'pending')) {
       setTab(target.category === 'unsure' ? 'all' : target.category);
     }
   }, [selectedReplyId, state.replies]);

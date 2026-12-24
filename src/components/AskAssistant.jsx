@@ -10,6 +10,7 @@ import { daysBetween, formatDate, formatINR, formatINRCompact } from '../utils/f
 import { Badge, Button, Card, Modal, StatusBadge } from './ui';
 
 export const QUICK_PROMPTS = [
+  { id: 'collect', label: 'How much will we collect this month?' },
   { id: 'focus', label: 'What should I focus on today?' },
   { id: 'due_week', label: 'Payments due next week' },
   { id: 'disputes', label: 'Open disputes' },
@@ -35,6 +36,28 @@ function AnswerCard({ query, state, customerMap, metrics, navigate, onCloseComma
     navigate(view, opts);
     onCloseCommand?.();
   };
+
+  if (q.includes('collect') || q.includes('forecast') || q.includes('this month')) {
+    const rows = [
+      ['Received and matched', metrics.collectedSettled],
+      ['In bank, waiting to be matched or split', metrics.unallocatedCash],
+      ['Promised by 31 Dec, not yet in bank', metrics.promisedDec],
+    ];
+    const total = rows.reduce((s, r) => s + r[1], 0);
+    return (
+      <div className="space-y-3">
+        <p className="text-[14px] text-ink">Expect about <strong className="tabular-nums">{formatINR(total)}</strong> in December, if every promise is kept.</p>
+        <div className="rounded-xl border border-line bg-surface divide-y divide-line">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3 px-4 py-2.5 text-[13px]">
+              <span>{label}</span><span className="font-semibold tabular-nums">{formatINR(value)}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-[12px] text-ink-muted">Bank money includes credits whose payer is not yet confirmed.</p>
+      </div>
+    );
+  }
 
   // 1. Payments due next week
   if (q.includes('next week') || q.includes('due soon') || q.includes('this week') || q.includes('dec 31') || q.includes('promised')) {
@@ -144,7 +167,7 @@ function AnswerCard({ query, state, customerMap, metrics, navigate, onCloseComma
     return (
       <div className="space-y-4">
         <p className="text-[14px] leading-relaxed text-ink">
-          <strong>{broken.length} customers</strong> missed their promised payment date, totaling{' '}
+          <strong>{broken.length} invoice{broken.length === 1 ? '' : 's'}</strong> missed the promised payment date, totaling{' '}
           <strong className="font-semibold text-danger-text tabular-nums">{formatINR(total)}</strong>.
         </p>
 
@@ -323,7 +346,7 @@ function AnswerCard({ query, state, customerMap, metrics, navigate, onCloseComma
         <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3.5">
           <div>
             <p className="text-[13px] font-semibold text-ink">3. Follow up on {formatINRCompact(metrics.brokenTotal)} in broken promises</p>
-            <p className="text-[12px] text-ink-muted">Mehta Logistics, Bharat Glass, and Annapurna Foods missed committed dates.</p>
+            <p className="text-[12px] text-ink-muted">{[...new Set(state.invoices.filter((i) => i.status === 'broken').map((i) => customerMap[i.customerId]?.name))].join(', ')} missed committed dates.</p>
           </div>
           <Button size="sm" variant="secondary" onClick={() => jump('invoices', { invoiceFilter: 'broken' })}>Open</Button>
         </div>

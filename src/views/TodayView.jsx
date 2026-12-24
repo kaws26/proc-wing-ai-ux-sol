@@ -75,8 +75,8 @@ export default function TodayView() {
     // 2. Replies needing review
     state.replies.forEach((r) => {
       // Routine acknowledgments, promises, and contact details are handled by
-      // the agent. Only disputes that need a human decision enter this queue.
-      if (!r.needsReview || r.status !== 'pending' || r.category !== 'dispute') return;
+      // the agent. Disputes and unclear replies need a human decision.
+      if (!r.needsReview || r.status !== 'pending') return;
       const cust = customerMap[r.customerId];
       const isConflict = Boolean(r.conflictWith);
       items.push({

@@ -8,6 +8,7 @@ const FILTERS = [
   { id: 'all', label: 'All work' },
   { id: 'payments', label: 'Payments' },
   { id: 'disputes', label: 'Disputes' },
+  { id: 'replies', label: 'Replies' },
   { id: 'customers', label: 'Customer changes' },
   { id: 'escalations', label: 'After 3 emails' },
 ];
@@ -56,18 +57,19 @@ export default function MyQueueView() {
           icon: PencilLine,
         });
       }
-      if (!reply.needsReview || reply.status !== 'pending' || reply.category !== 'dispute') return;
+      if (!reply.needsReview || reply.status !== 'pending' || reply.suggestedEmailUpdate || reply.suggestedCustomerUpdate) return;
+      const isDispute = reply.category === 'dispute';
       const customer = customerMap[reply.customerId];
       result.push({
         id: reply.id,
-        type: 'disputes',
+        type: isDispute ? 'disputes' : 'replies',
         title: `${customer?.name || 'Customer'} · ${reply.invoiceIds.join(', ')}`,
         detail: reply.agentSummary,
         amount: reply.extractedAmount,
         date: reply.receivedAt,
-        urgency: reply.conflictWith ? 'Conflicting replies' : 'Needs decision',
-        tone: 'danger',
-        action: 'Resolve dispute',
+        urgency: reply.conflictWith ? 'Conflicting replies' : isDispute ? 'Needs decision' : 'Check reading',
+        tone: isDispute ? 'danger' : 'warn',
+        action: isDispute ? 'Resolve dispute' : 'Review reply',
         open: () => navigate('replies', { replyId: reply.id }),
         icon: AlertTriangle,
       });

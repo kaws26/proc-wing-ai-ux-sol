@@ -10,7 +10,7 @@ import {
 } from '../data/seed';
 import { formatINR } from '../utils/format';
 
-const STORAGE_KEY = 'procwing-ar-mockup-v1';
+const STORAGE_KEY = 'procwing-ar-mockup-v2';
 
 function getInitialState() {
   try {
@@ -492,12 +492,20 @@ export function AppStoreProvider({ children }) {
     const getBalance = (i) => Math.max(0, i.amount - (i.paidAmount || 0) - (i.tdsAmount || 0) - (i.cnAmount || 0));
 
     const openTotal = openInvoices.reduce((s, i) => s + getBalance(i), 0);
+    const inBank = {};
+    state.payments
+      .filter((p) => p.status === 'needs_split' || p.status === 'needs_match')
+      .forEach((p) => (p.suggestedAllocations || []).forEach((a) => {
+        inBank[a.invoiceId] = (inBank[a.invoiceId] || 0) + a.payAmount;
+      }));
+    const stillDue = (i) => Math.max(0, getBalance(i) - (inBank[i.id] || 0));
+
     const promisedDec = openInvoices
       .filter((i) => i.status === 'promised' && i.promiseDate && i.promiseDate <= '2026-12-31')
-      .reduce((s, i) => s + getBalance(i), 0);
+      .reduce((s, i) => s + stillDue(i), 0);
     const promisedJan = openInvoices
       .filter((i) => i.status === 'promised' && i.promiseDate && i.promiseDate > '2026-12-31')
-      .reduce((s, i) => s + getBalance(i), 0);
+      .reduce((s, i) => s + stillDue(i), 0);
     const disputedTotal = openInvoices
       .filter((i) => i.status === 'disputed')
       .reduce((s, i) => s + getBalance(i), 0);
@@ -505,10 +513,10 @@ export function AppStoreProvider({ children }) {
       .filter((i) => i.status === 'broken')
       .reduce((s, i) => s + getBalance(i), 0);
 
-    const repliesNeedingReview = state.replies.filter((r) => r.needsReview && r.status === 'pending' && r.category === 'dispute').length;
+    const repliesNeedingReview = state.replies.filter((r) => r.needsReview && r.status === 'pending').length;
     const paymentsNeedingAction = state.payments.filter((p) => p.status === 'needs_split' || p.status === 'needs_match').length;
     const finalStepEscalations = state.invoices.filter((i) => i.status !== 'settled' && i.status !== 'disputed' && (i.stepReached || 0) >= 3).length;
-    const customerChangesNeedingApproval = state.replies.filter((r) => r.status === 'pending' && (r.suggestedEmailUpdate || r.suggestedCustomerUpdate)).length;
+    const customerChangesNeedingApproval = state.replies.filter((r) => r.status === 'pending' && !r.needsReview && (r.suggestedEmailUpdate || r.suggestedCustomerUpdate)).length;
     const nonArPending = state.payments.filter((p) => p.status === 'non_ar').length;
     const disputesOpen = openInvoices.filter((i) => i.status === 'disputed').length;
     const followupsReady = state.invoices.filter((i) => i.status !== 'settled' && i.followupStatus === 'not_started').length;
